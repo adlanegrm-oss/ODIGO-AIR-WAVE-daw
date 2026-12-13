@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="D:\OdigoWavesArt\build\CMakeFiles\c8544fd1ff9b5f2c62e3a0b211f25a35\INSTALL_force.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{3890CEB7-4EBB-3784-92E1-D704702622AA}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

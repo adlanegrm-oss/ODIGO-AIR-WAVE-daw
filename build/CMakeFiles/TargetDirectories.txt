@@ -1,0 +1,10 @@
+D:/OdigoWavesArt/build/CMakeFiles/OdigoWavesArt.dir
+D:/OdigoWavesArt/build/CMakeFiles/OdigoWavesArt_rc_lib.dir
+D:/OdigoWavesArt/build/CMakeFiles/INSTALL.dir
+D:/OdigoWavesArt/build/CMakeFiles/ALL_BUILD.dir
+D:/OdigoWavesArt/build/CMakeFiles/ZERO_CHECK.dir
+D:/OdigoWavesArt/build/_deps/juce-build/CMakeFiles/INSTALL.dir
+D:/OdigoWavesArt/build/_deps/juce-build/CMakeFiles/ALL_BUILD.dir
+D:/OdigoWavesArt/build/_deps/juce-build/modules/CMakeFiles/INSTALL.dir
+D:/OdigoWavesArt/build/_deps/juce-build/extras/Build/CMakeFiles/INSTALL.dir
+D:/OdigoWavesArt/build/_deps/juce-build/extras/Build/juceaide/CMakeFiles/INSTALL.dir

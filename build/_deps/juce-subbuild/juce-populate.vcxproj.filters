@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-mkdir.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-download.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-update.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-patch.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-configure.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-build.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-install.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\8e4033b9c5adca5a905493fddb0969eb\juce-populate-test.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\083a552f115fc319f0b2846cababa222\juce-populate-complete.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\c31a4c1eccd548933f83ef93f649c265\juce-populate.rule">
+      <Filter>CMake Rules</Filter>
+    </CustomBuild>
+    <CustomBuild Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="D:\OdigoWavesArt\build\_deps\juce-subbuild\CMakeFiles\juce-populate" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="CMake Rules">
+      <UniqueIdentifier>{2C684601-9B3A-3C85-83DA-534C25E58D12}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

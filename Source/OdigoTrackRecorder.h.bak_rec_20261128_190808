@@ -1,0 +1,248 @@
+﻿#pragma once
+#include <JuceHeader.h>
+#include "OdigoUi.h"
+#include <atomic>
+#include <cmath>
+#include <vector>
+
+namespace odigo
+{
+    class TrackRecorder final : public juce::ChangeBroadcaster
+    {
+    public:
+        static constexpr int numTracks = 4;
+
+        TrackRecorder() = default;
+
+        void prepare(double sr, int)
+        {
+            const juce::ScopedLock sl(lock);
+            sampleRate = sr > 0.0 ? sr : 44100.0;
+        }
+
+        void setSelectedTrack(int t)
+        {
+            selectedTrack.store(juce::jlimit(0, numTracks - 1, t));
+            sendChangeMessage();
+        }
+
+        int getSelectedTrack() const { return selectedTrack.load(); }
+        bool isRecording() const { return recording.load(); }
+
+        void startRecording(int trackIndex = -1)
+        {
+            const int trk = trackIndex >= 0 ? juce::jlimit(0, numTracks - 1, trackIndex) : selectedTrack.load();
+            const juce::ScopedLock sl(lock);
+            selectedTrack.store(trk);
+            samplesL.clear();
+            samplesR.clear();
+            livePeaks.clear();
+            peakAccum = 0.0f;
+            peakCounter = 0;
+            recording.store(true);
+            sendChangeMessage();
+        }
+
+        juce::File stopRecording()
+        {
+            recording.store(false);
+            juce::AudioBuffer<float> outBuffer;
+            double sr = sampleRate;
+            int trk = selectedTrack.load();
+            {
+                const juce::ScopedLock sl(lock);
+                const int n = (int) samplesL.size();
+                if (n > 0)
+                {
+                    outBuffer.setSize(2, n);
+                    outBuffer.copyFrom(0, 0, samplesL.data(), n);
+                    outBuffer.copyFrom(1, 0, samplesR.data(), n);
+                }
+            }
+            juce::File savedFile;
+            if (outBuffer.getNumSamples() > 0)
+            {
+                auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                               .getChildFile("OdigoWavesArt").getChildFile("Recordings");
+                dir.createDirectory();
+                static const char* names[4] = { "DRUMS", "BASS", "MUSIC", "VOCAL" };
+                const auto stamp = juce::Time::getCurrentTime().formatted("%Y%m%d_%H%M%S");
+                savedFile = dir.getChildFile(juce::String("REC_") + names[juce::jlimit(0, 3, trk)] + "_" + stamp + ".wav");
+                juce::WavAudioFormat wav;
+                if (auto stream = std::unique_ptr<juce::FileOutputStream>(savedFile.createOutputStream()))
+                {
+                    if (auto writer = std::unique_ptr<juce::AudioFormatWriter>(wav.createWriterFor(stream.get(), sr, 2, 24, {}, 0)))
+                    {
+                        stream.release();
+                        writer->writeFromAudioSampleBuffer(outBuffer, 0, outBuffer.getNumSamples());
+                    }
+                }
+            }
+            sendChangeMessage();
+            return savedFile;
+        }
+
+        void toggleRecording(int trackIndex = -1, std::function<void(const juce::String&)> onMsg = nullptr)
+        {
+            if (! isRecording())
+            {
+                startRecording(trackIndex);
+                if (onMsg) onMsg("REC ACTIF - PISTE " + juce::String(selectedTrack.load() + 1));
+            }
+            else
+            {
+                auto f = stopRecording();
+                if (onMsg)
+                    onMsg(f.existsAsFile() ? ("ENREGISTREMENT SAUVE : " + f.getFileName()) : "ENREGISTREMENT ARRETE");
+            }
+        }
+
+        void captureBlock(const juce::AudioBuffer<float>& buffer, int startSample, int numSamples)
+        {
+            if (! recording.load() || numSamples <= 0 || buffer.getNumChannels() <= 0) return;
+            const juce::ScopedLock sl(lock);
+            const float* ch0 = buffer.getReadPointer(0, startSample);
+            const float* ch1 = buffer.getNumChannels() > 1 ? buffer.getReadPointer(1, startSample) : ch0;
+            const int hop = juce::jmax(64, (int) (sampleRate / 60.0));
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float l = ch0[i];
+                const float r = ch1[i];
+                samplesL.push_back(l);
+                samplesR.push_back(r);
+                const float mag = juce::jmax(std::abs(l), std::abs(r));
+                if (mag > peakAccum) peakAccum = mag;
+                if (++peakCounter >= hop)
+                {
+                    livePeaks.push_back(juce::jmin(1.0f, peakAccum));
+                    if (livePeaks.size() > 2400) livePeaks.erase(livePeaks.begin());
+                    peakAccum = 0.0f;
+                    peakCounter = 0;
+                }
+            }
+        }
+
+
+        void captureInputBlock(const float* const* channels, int numChannels, int numSamples)
+        {
+            if (! recording.load() || channels == nullptr || numChannels <= 0 || numSamples <= 0)
+                return;
+
+            const float* ch0 = channels[0];
+            if (ch0 == nullptr)
+                return;
+
+            const float* ch1 = (numChannels > 1 && channels[1] != nullptr)
+                               ? channels[1] : ch0;
+
+            const juce::ScopedTryLock sl(lock);
+            if (! sl.isLocked())
+                return;
+
+            const int hop = juce::jmax(64, (int) (sampleRate / 60.0));
+
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const float l = ch0[i];
+                const float r = ch1[i];
+
+                samplesL.push_back(l);
+                samplesR.push_back(r);
+
+                const float mag = juce::jmax(std::abs(l), std::abs(r));
+                if (mag > peakAccum)
+                    peakAccum = mag;
+
+                if (++peakCounter >= hop)
+                {
+                    livePeaks.push_back(juce::jmin(1.0f, peakAccum));
+                    if (livePeaks.size() > 2400)
+                        livePeaks.erase(livePeaks.begin());
+
+                    peakAccum = 0.0f;
+                    peakCounter = 0;
+                }
+            }
+        }
+        void copyLivePeaks(std::vector<float>& dst) const
+        {
+            const juce::ScopedTryLock sl(lock);
+            if (sl.isLocked()) dst = livePeaks;
+        }
+
+        double getRecordedSeconds() const
+        {
+            const juce::ScopedTryLock sl(lock);
+            if (! sl.isLocked() || sampleRate <= 0.0) return 0.0;
+            return (double) samplesL.size() / sampleRate;
+        }
+
+    private:
+        mutable juce::CriticalSection lock;
+        std::atomic<int> selectedTrack { 0 };
+        std::atomic<bool> recording { false };
+        double sampleRate = 44100.0;
+        std::vector<float> samplesL, samplesR, livePeaks;
+        float peakAccum = 0.0f;
+        int peakCounter = 0;
+    };
+
+    class LiveWaveformOverlay final : public juce::Component, private juce::Timer
+    {
+    public:
+        explicit LiveWaveformOverlay(TrackRecorder& r) : recorder(r)
+        {
+            setInterceptsMouseClicks(false, false);
+            startTimerHz(30);
+        }
+
+        void paint(juce::Graphics& g) override
+        {
+            if (! recorder.isRecording()) return;
+            recorder.copyLivePeaks(peaks);
+            if (peaks.empty()) return;
+
+            auto b = getLocalBounds().toFloat().reduced(6.0f);
+            const float midY = b.getCentreY();
+            const float halfH = juce::jmax(8.0f, b.getHeight() * 0.45f);
+
+            g.setColour(juce::Colour(0x88101622));
+            g.fillRoundedRectangle(b, 4.0f);
+            g.setColour(juce::Colour(0x66ef4444));
+            g.drawRoundedRectangle(b, 4.0f, 1.0f);
+
+            const int count = (int) peaks.size();
+            const int maxBars = juce::jmax(1, (int) b.getWidth() / 2);
+            const int startIdx = juce::jmax(0, count - maxBars);
+            const int shown = count - startIdx;
+            const float stepX = b.getWidth() / (float) juce::jmax(1, shown);
+
+            g.setColour(juce::Colour(0xeeff5a5f));
+            for (int i = 0; i < shown; ++i)
+            {
+                const float amp = juce::jlimit(0.03f, 1.0f, peaks[(size_t) (startIdx + i)]);
+                const float barH = amp * halfH;
+                const float x = b.getX() + i * stepX;
+                g.fillRect(x, midY - barH, juce::jmax(1.2f, stepX * 0.75f), barH * 2.0f);
+            }
+
+            static const char* names[4] = { "DRUMS", "BASS", "MUSIC", "VOCAL" };
+            const juce::String info = juce::String("REC ") + names[juce::jlimit(0, 3, recorder.getSelectedTrack())]
+                                    + "  " + juce::String(recorder.getRecordedSeconds(), 1) + "s";
+            g.setColour(juce::Colours::white);
+            g.setFont(fnt(10.5f, true));
+            g.drawText(info, b.reduced(8.0f, 3.0f).toNearestInt(), juce::Justification::topRight);
+        }
+
+    private:
+        void timerCallback() override
+        {
+            if (recorder.isRecording()) repaint();
+        }
+
+        TrackRecorder& recorder;
+        std::vector<float> peaks;
+    };
+}
+
+

@@ -1,0 +1,351 @@
+#include "MainComponent.h"
+
+MainComponent::MainComponent()
+{
+    formatManager.registerBasicFormats();
+    setAudioChannels(2, 2);
+    writerThread.startThread();
+
+    auto setupSlider = [this](juce::Slider& s, juce::Label& l, const juce::String& name, double initial)
+    {
+        s.setSliderStyle(juce::Slider::LinearVertical);
+        s.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 64, 20);
+        s.setRange(0.0, 1.5, 0.01);
+        s.setValue(initial);
+        s.setColour(juce::Slider::thumbColourId, orange);
+        s.setColour(juce::Slider::trackColourId, orange);
+        s.setColour(juce::Slider::backgroundColourId, juce::Colour(0xff111416));
+        s.addListener(this);
+        l.setText(name, juce::dontSendNotification);
+        l.setJustificationType(juce::Justification::centred);
+        l.setColour(juce::Label::textColourId, juce::Colours::white);
+        addAndMakeVisible(s);
+        addAndMakeVisible(l);
+    };
+
+    for (auto* b : { &loadButton, &playButton, &stopButton, &recordButton, &midiButton })
+    {
+        styleButton(*b);
+        b->addListener(this);
+        addAndMakeVisible(b);
+    }
+
+    setupSlider(masterSlider, masterLabel, "MASTER", 0.85);
+    setupSlider(vocalSlider, vocalLabel, "VOCAL", 1.0);
+    setupSlider(instrumentalSlider, instrumentalLabel, "INSTRUMENTAL", 0.8);
+
+    statusLabel.setText("SYSTEM READY  |  AUDIO ENGINE INITIALIZING", juce::dontSendNotification);
+    statusLabel.setColour(juce::Label::textColourId, orange);
+    fileLabel.setText("NO AUDIO FILE LOADED", juce::dontSendNotification);
+    midiLabel.setText("MIDI: waiting for input", juce::dontSendNotification);
+    for (auto* l : { &statusLabel, &fileLabel, &midiLabel })
+    {
+        l->setColour(juce::Label::textColourId, juce::Colours::white.withAlpha(0.78f));
+        addAndMakeVisible(l);
+    }
+
+    midiCombo.setTextWhenNothingSelected("Select MIDI device");
+    midiCombo.setColour(juce::ComboBox::backgroundColourId, panel2);
+    midiCombo.setColour(juce::ComboBox::textColourId, juce::Colours::white);
+    addAndMakeVisible(midiCombo);
+    refreshMidiInputs();
+
+    setSize(1440, 900);
+    startTimerHz(30);
+}
+
+MainComponent::~MainComponent()
+{
+    stopTimer();
+    stopRecording();
+    transport.stop();
+    transport.setSource(nullptr);
+    shutdownAudio();
+    writerThread.stopThread(2000);
+}
+
+void MainComponent::styleButton(juce::TextButton& b)
+{
+    b.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff34393d));
+    b.setColour(juce::TextButton::buttonOnColourId, orange);
+    b.setColour(juce::TextButton::textColourOffId, juce::Colours::white);
+    b.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff17191b));
+    b.setConnectedEdges(juce::Button::ConnectedOnLeft | juce::Button::ConnectedOnRight);
+}
+
+void MainComponent::prepareToPlay(int samplesPerBlockExpected, double sampleRate)
+{
+    currentSampleRate = sampleRate;
+    transport.prepareToPlay(samplesPerBlockExpected, sampleRate);
+}
+
+void MainComponent::getNextAudioBlock(const juce::AudioSourceChannelInfo& info)
+{
+    info.clearActiveBufferRegion();
+    auto* buffer = info.buffer;
+    if (buffer == nullptr) return;
+
+    juce::AudioSourceChannelInfo transportInfo(buffer, info.startSample, info.numSamples);
+    transport.getNextAudioBlock(transportInfo);
+
+    const int channels = buffer->getNumChannels();
+    float peak = 0.0f;
+    for (int ch = 0; ch < channels; ++ch)
+    {
+        auto* data = buffer->getWritePointer(ch, info.startSample);
+        for (int i = 0; i < info.numSamples; ++i)
+        {
+            data[i] *= static_cast<float>(instrumentalSlider.getValue() * masterSlider.getValue());
+            peak = juce::jmax(peak, std::abs(data[i]));
+        }
+    }
+    outputPeak.store(peak);
+
+    if (isRecording.load())
+    {
+        const juce::ScopedLock sl(writerLock);
+        if (auto* writer = activeWriter.load())
+            writer->write(buffer->getArrayOfReadPointers(), info.numSamples);
+    }
+}
+
+void MainComponent::releaseResources()
+{
+    transport.releaseResources();
+}
+
+void MainComponent::paint(juce::Graphics& g)
+{
+    g.fillAll(juce::Colour(0xff111416));
+    auto bounds = getLocalBounds();
+    g.setColour(juce::Colour(0xff191d20));
+    g.fillRect(bounds.removeFromTop(86));
+
+    g.setColour(orange);
+    g.fillRect(0, 0, 7, getHeight());
+    g.setFont(juce::Font(27.0f, juce::Font::bold));
+    g.drawText("ODIGO WAVES ART", 30, 14, 340, 34, juce::Justification::left);
+    g.setColour(juce::Colours::white.withAlpha(0.48f));
+    g.setFont(11.0f);
+    g.drawText("CONSOLE STUDIO  /  AUDIO WORKSTATION", 32, 49, 420, 18, juce::Justification::left);
+
+    auto content = getLocalBounds().withTrimmedTop(100).withTrimmedLeft(24).withTrimmedRight(24);
+    auto top = content.removeFromTop(72);
+    drawPanel(g, top, "TRANSPORT");
+    auto timeline = content.removeFromTop((int)(content.getHeight() * 0.43f));
+    drawPanel(g, timeline, "ARRANGEMENT  /  TRACK VIEW");
+    auto bottom = content;
+    drawPanel(g, bottom, "MIXER  /  CHANNEL STRIPS");
+
+    // Timeline grid and illustrative waveform
+    auto waveArea = timeline.reduced(22).withTrimmedTop(35).withTrimmedLeft(180);
+    g.setColour(juce::Colour(0xff343a3e));
+    for (int x = waveArea.getX(); x < waveArea.getRight(); x += 72)
+        g.drawVerticalLine(x, (float)waveArea.getY(), (float)waveArea.getBottom());
+    for (int y = waveArea.getY(); y < waveArea.getBottom(); y += 48)
+        g.drawHorizontalLine(y, (float)waveArea.getX(), (float)waveArea.getRight());
+
+    juce::Random random(42);
+    for (int track = 0; track < 2; ++track)
+    {
+        auto row = waveArea.withY(waveArea.getY() + track * 78).withHeight(56);
+        g.setColour(track == 0 ? juce::Colour(0xff29343a) : juce::Colour(0xff3b3026));
+        g.fillRoundedRectangle(row.toFloat(), 5.0f);
+        g.setColour(track == 0 ? juce::Colour(0xff65b6c5) : orange);
+        juce::Path p;
+        const float mid = (float)row.getCentreY();
+        p.startNewSubPath((float)row.getX(), mid);
+        for (int x = row.getX(); x < row.getRight(); x += 4)
+            p.lineTo((float)x, mid + random.nextFloat() * 28.0f - 14.0f);
+        g.strokePath(p, juce::PathStrokeType(1.5f));
+    }
+
+    // Meter bars
+    auto meterBase = bottom.reduced(24).withTrimmedTop(44);
+    const float level = juce::jlimit(0.0f, 1.0f, outputPeak.load());
+    for (int i = 0; i < 2; ++i)
+    {
+        auto r = juce::Rectangle<float>((float)meterBase.getX() + 18.0f + i * 25.0f,
+                                        (float)meterBase.getY() + 8.0f, 12.0f,
+                                        (float)juce::jmax(80, meterBase.getHeight() - 40));
+        g.setColour(juce::Colour(0xff101315));
+        g.fillRoundedRectangle(r, 3.0f);
+        auto fill = r.withTop(r.getBottom() - r.getHeight() * level);
+        g.setColour(level > 0.88f ? juce::Colour(0xffe45d42) : orange);
+        g.fillRoundedRectangle(fill, 3.0f);
+    }
+
+    g.setColour(juce::Colour(0xff596168));
+    g.setFont(10.0f);
+    g.drawText("TRACK 01  /  INSTRUMENTAL", 28, timeline.getY() + 48, 170, 20, juce::Justification::left);
+    g.drawText("TRACK 02  /  VOCAL INPUT", 28, timeline.getY() + 126, 170, 20, juce::Justification::left);
+}
+
+void MainComponent::drawPanel(juce::Graphics& g, juce::Rectangle<int> r, const juce::String& title)
+{
+    g.setColour(panel);
+    g.fillRoundedRectangle(r.toFloat(), 9.0f);
+    g.setColour(juce::Colour(0xff41484d));
+    g.drawRoundedRectangle(r.toFloat(), 9.0f, 1.0f);
+    g.setColour(orange);
+    g.fillRoundedRectangle((float)r.getX() + 14.0f, (float)r.getY() + 13.0f, 3.0f, 15.0f, 1.0f);
+    g.setColour(juce::Colours::white.withAlpha(0.75f));
+    g.setFont(11.0f);
+    g.drawText(title, r.getX() + 25, r.getY() + 11, r.getWidth() - 40, 18, juce::Justification::left);
+}
+
+void MainComponent::resized()
+{
+    auto area = getLocalBounds().reduced(24).withTrimmedTop(100);
+    auto transportArea = area.removeFromTop(72).reduced(18, 32);
+    loadButton.setBounds(transportArea.removeFromLeft(130));
+    transportArea.removeFromLeft(10);
+    playButton.setBounds(transportArea.removeFromLeft(90));
+    transportArea.removeFromLeft(8);
+    stopButton.setBounds(transportArea.removeFromLeft(90));
+    transportArea.removeFromLeft(8);
+    recordButton.setBounds(transportArea.removeFromLeft(90));
+    midiCombo.setBounds(transportArea.removeFromRight(220));
+    midiButton.setBounds(transportArea.removeFromRight(110));
+    statusLabel.setBounds(30, getHeight() - 34, getWidth() - 60, 22);
+
+    auto lower = getLocalBounds().reduced(24).withTrimmedTop(100);
+    lower.removeFromTop(72);
+    auto timeline = lower.removeFromTop((int)(lower.getHeight() * 0.43f));
+    fileLabel.setBounds(timeline.getX() + 20, timeline.getY() + 35, 300, 22);
+    auto mixer = lower.reduced(14, 50);
+    const int stripW = juce::jmax(100, mixer.getWidth() / 5);
+    masterLabel.setBounds(mixer.getX() + stripW * 3, mixer.getY(), stripW, 22);
+    masterSlider.setBounds(mixer.getX() + stripW * 3 + 12, mixer.getY() + 22, stripW - 24, mixer.getHeight() - 30);
+    vocalLabel.setBounds(mixer.getX() + stripW * 2, mixer.getY(), stripW, 22);
+    vocalSlider.setBounds(mixer.getX() + stripW * 2 + 12, mixer.getY() + 22, stripW - 24, mixer.getHeight() - 30);
+    instrumentalLabel.setBounds(mixer.getX() + stripW, mixer.getY(), stripW, 22);
+    instrumentalSlider.setBounds(mixer.getX() + stripW + 12, mixer.getY() + 22, stripW - 24, mixer.getHeight() - 30);
+    midiLabel.setBounds(mixer.getX() + stripW * 4, mixer.getY() + 30, stripW, 24);
+}
+
+void MainComponent::buttonClicked(juce::Button* b)
+{
+    if (b == &loadButton) loadAudioFile();
+    else if (b == &playButton) { transport.start(); updateStatus("PLAYING"); }
+    else if (b == &stopButton) { transport.stop(); transport.setPosition(0.0); updateStatus("STOPPED"); }
+    else if (b == &recordButton)
+    {
+        if (isRecording.load()) stopRecording();
+        else startRecording();
+    }
+    else if (b == &midiButton) refreshMidiInputs();
+}
+
+void MainComponent::sliderValueChanged(juce::Slider*) {}
+
+void MainComponent::loadAudioFile()
+{
+    audioFileChooser = std::make_unique<juce::FileChooser>(
+        "Select an audio file",
+        juce::File::getSpecialLocation(juce::File::userMusicDirectory),
+        "*.wav;*.mp3;*.aif;*.aiff;*.flac"
+    );
+
+    audioFileChooser->launchAsync(
+        juce::FileBrowserComponent::openMode |
+        juce::FileBrowserComponent::canSelectFiles,
+        [this](const juce::FileChooser& chooser)
+        {
+            const auto file = chooser.getResult();
+            if (!file.existsAsFile())
+                return;
+
+            std::unique_ptr<juce::AudioFormatReader> reader(
+                formatManager.createReaderFor(file)
+            );
+
+            if (reader == nullptr)
+            {
+                updateStatus("ERROR: UNSUPPORTED AUDIO FILE");
+                return;
+            }
+
+            auto newSource = std::make_unique<juce::AudioFormatReaderSource>(
+                reader.release(), true
+            );
+
+            transport.stop();
+            transport.setSource(nullptr);
+            readerSource = std::move(newSource);
+
+            transport.setSource(
+                readerSource.get(),
+                0,
+                nullptr,
+                readerSource->getAudioFormatReader()->sampleRate
+            );
+
+            currentAudioFile = file;
+            fileLabel.setText(file.getFileName(), juce::dontSendNotification);
+            updateStatus("AUDIO LOADED: " + file.getFileName());
+        }
+    );
+}
+
+void MainComponent::startRecording()
+{
+    auto folder = juce::File::getSpecialLocation(juce::File::userMusicDirectory).getChildFile("Odigo Recordings");
+    folder.createDirectory();
+    auto file = folder.getNonexistentChildFile("Odigo_Take", ".wav");
+    auto* output = new juce::FileOutputStream(file);
+    if (!output->openedOk()) { delete output; updateStatus("RECORD ERROR: CANNOT CREATE FILE"); return; }
+
+    juce::WavAudioFormat wav;
+    std::unique_ptr<juce::AudioFormatWriter> writer(wav.createWriterFor(output, currentSampleRate, 2, 24, {}, 0));
+    if (!writer) { updateStatus("RECORD ERROR: WAV WRITER"); return; }
+
+    {
+        const juce::ScopedLock sl(writerLock);
+        threadedWriter.reset(new juce::AudioFormatWriter::ThreadedWriter(writer.release(), writerThread, 32768));
+        activeWriter.store(threadedWriter.get());
+        isRecording.store(true);
+    }
+    recordButton.setButtonText("STOP REC");
+    updateStatus("RECORDING TO: " + file.getFileName());
+}
+
+void MainComponent::stopRecording()
+{
+    isRecording.store(false);
+    {
+        const juce::ScopedLock sl(writerLock);
+        activeWriter.store(nullptr);
+        threadedWriter.reset();
+    }
+    if (recordButton.getButtonText() == "STOP REC") recordButton.setButtonText("REC");
+    updateStatus("RECORDING STOPPED");
+}
+
+void MainComponent::refreshMidiInputs()
+{
+    midiCombo.clear();
+    auto devices = juce::MidiInput::getAvailableDevices();
+    int id = 1;
+    for (const auto& d : devices) midiCombo.addItem(d.name, id++);
+    if (devices.isEmpty()) midiLabel.setText("MIDI: no device detected", juce::dontSendNotification);
+}
+
+void MainComponent::handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& message)
+{
+    if (message.isNoteOn()) midiNote.store(message.getNoteNumber());
+    else if (message.isNoteOff()) midiNote.store(-1);
+}
+
+void MainComponent::timerCallback()
+{
+    const int note = midiNote.load();
+    if (note >= 0) midiLabel.setText("MIDI NOTE: " + juce::String(note), juce::dontSendNotification);
+    repaint();
+}
+
+void MainComponent::updateStatus(const juce::String& text)
+{
+    statusLabel.setText("â—  " + text, juce::dontSendNotification);
+}
+

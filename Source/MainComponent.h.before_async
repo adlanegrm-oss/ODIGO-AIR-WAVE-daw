@@ -1,0 +1,61 @@
+#pragma once
+#include <JuceHeader.h>
+#include <atomic>
+
+class MainComponent final : public juce::AudioAppComponent,
+                            private juce::Button::Listener,
+                            private juce::Slider::Listener,
+                            private juce::Timer,
+                            private juce::MidiInputCallback
+{
+public:
+    MainComponent();
+    ~MainComponent() override;
+
+    void prepareToPlay(int samplesPerBlockExpected, double sampleRate) override;
+    void getNextAudioBlock(const juce::AudioSourceChannelInfo& bufferToFill) override;
+    void releaseResources() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+
+private:
+    void buttonClicked(juce::Button* button) override;
+    void sliderValueChanged(juce::Slider* slider) override;
+    void timerCallback() override;
+    void handleIncomingMidiMessage(juce::MidiInput*, const juce::MidiMessage& message) override;
+
+    void loadAudioFile();
+    void startRecording();
+    void stopRecording();
+    void refreshMidiInputs();
+    void drawPanel(juce::Graphics&, juce::Rectangle<int>, const juce::String&);
+    void styleButton(juce::TextButton&);
+    void updateStatus(const juce::String&);
+
+    juce::AudioFormatManager formatManager;
+    juce::AudioTransportSource transport;
+    std::unique_ptr<juce::AudioFormatReaderSource> readerSource;
+    juce::File currentAudioFile;
+
+    juce::TextButton loadButton { "LOAD AUDIO" }, playButton { "PLAY" }, stopButton { "STOP" },
+                     recordButton { "REC" }, midiButton { "MIDI INPUT" };
+    juce::Slider masterSlider, vocalSlider, instrumentalSlider;
+    juce::Label masterLabel, vocalLabel, instrumentalLabel, statusLabel, fileLabel, midiLabel;
+    juce::ComboBox midiCombo;
+    juce::AudioDeviceManager deviceManager;
+
+    std::unique_ptr<juce::AudioFormatWriter::ThreadedWriter> threadedWriter;
+    juce::TimeSliceThread writerThread { "Odigo WAV Writer" };
+    juce::CriticalSection writerLock;
+    std::atomic<juce::AudioFormatWriter::ThreadedWriter*> activeWriter { nullptr };
+    std::atomic<bool> isRecording { false };
+    std::atomic<float> inputPeak { 0.0f }, outputPeak { 0.0f };
+    std::atomic<int> midiNote { -1 };
+    double currentSampleRate = 44100.0;
+    juce::Colour orange { 0xffff9b32 };
+    juce::Colour panel { 0xff202326 };
+    juce::Colour panel2 { 0xff292d30 };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MainComponent)
+};

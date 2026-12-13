@@ -1,0 +1,75 @@
+#pragma once
+#include <JuceHeader.h>
+
+// Visual shell for ODIGO's first Production workspace.
+// This component owns presentation only; audio processing remains in MainComponent.
+class ProductionStudioView final : public juce::Component
+{
+public:
+    ProductionStudioView();
+
+    void paint(juce::Graphics& g) override;
+    void resized() override {}
+
+    juce::Rectangle<int> getTransportBounds() const;
+    juce::Rectangle<int> getBrowserBounds() const;
+    juce::Rectangle<int> getArrangementBounds() const;
+    juce::Rectangle<int> getInspectorBounds() const;
+    juce::Rectangle<int> getMixerBounds() const;
+    juce::Rectangle<int> getStatusBounds() const;
+
+    // ---- Etat interactif (lu par paint, modifie par MainComponent) ----
+    int selectedMenu = -1;
+    int selectedBrowserIndex = 0;
+    int selectedTrack = 0;
+    juce::String loadedClipName;
+    juce::String recordedClipName;
+    int recordedClipTrack = -1;
+    bool isPlayingState = false;
+    int audioTrackIndex = 0;
+    float playbackProgress = 0.0f;
+    float playbackLevel = 0.0f;
+    double tempoBpm = 120.0;
+    juce::Rectangle<int> tempoRect;
+    juce::Rectangle<int> mRects[5];
+    juce::Rectangle<int> sRects[5];
+    juce::Rectangle<int> rRects[5];
+    juce::Rectangle<int> iRects[5];
+    float inputLevel    = 0.0f;
+    bool trackRecArmed[5] { false, false, false, false, false };
+    // ODIGO_REC_LOOP_TEST : selection de boucle sur 4 temps (beats)
+    bool loopEnabled = true;
+    double loopStartBeats = 0.0;
+    double loopLengthBeats = 4.0;
+    juce::Rectangle<int> loopRect;
+    juce::Rectangle<int> timelineRect;
+    juce::Rectangle<int> rulerRect;
+    double playbackSeconds = 0.0;
+    bool trackMuted[5] { false, false, false, false, false };
+    bool trackSolo[5]  { false, false, false, false, false };
+
+    // ---- Zones cliquables (memorisees pendant paint) ----
+    int menuAt(juce::Point<int> p) const;
+    juce::Rectangle<int> menuScreenArea(int menuIndex) const;
+    int categoryAt(juce::Point<int> p) const;
+    int laneAt(juce::Point<int> p) const;
+    int stripAt(juce::Point<int> p) const;
+    int muteAt(juce::Point<int> p) const;
+    int soloAt(juce::Point<int> p) const;
+
+private:
+    juce::Rectangle<int> getContentBounds() const;
+    juce::Rectangle<int> getWorkAreaBounds() const;
+    juce::Array<juce::Rectangle<int>> menuRects, categoryRects, laneRects, stripRects, muteRects, soloRects;
+
+    const juce::Colour background { 0xff090b0e };
+    const juce::Colour surface { 0xff12161b };
+    const juce::Colour surfaceRaised { 0xff191f26 };
+    const juce::Colour border { 0xff29313a };
+    const juce::Colour text { 0xffe8edf2 };
+    const juce::Colour muted { 0xff8995a1 };
+    const juce::Colour accent { 0xff31a8d0 };
+    const juce::Colour record { 0xffe05252 };
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ProductionStudioView)
+};

@@ -1,0 +1,4 @@
+﻿"PSPath","CLSID","Description","PSParentPath","PSChildName","PSProvider"
+"Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\ASIO\ZOOM R8 ASYNC","{A8B09B16-19E0-454D-B500-0F7610C9128D}","ZOOM R8 ASIO Driver","Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\ASIO","ZOOM R8 ASYNC","Microsoft.PowerShell.Core\Registry"
+"Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\ASIO\Realtek ASIO","{A80362FF-CE76-4DD9-874A-704C57BF0D6A}","Realtek ASIO","Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\ASIO","Realtek ASIO","Microsoft.PowerShell.Core\Registry"
+"Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\ASIO\ZOOM R8 ASYNC","{A8B09B16-19E0-454D-B500-0F7610C9128D}","ZOOM R8 ASIO Driver","Microsoft.PowerShell.Core\Registry::HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\ASIO","ZOOM R8 ASYNC","Microsoft.PowerShell.Core\Registry"

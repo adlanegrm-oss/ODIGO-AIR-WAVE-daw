@@ -1,0 +1,600 @@
+﻿**********************
+Début de la transcription Windows PowerShell
+Heure de début : 20261212211518
+Nom d'utilisateur : DESKTOP-3LS0SMJ\User
+Utilisateur runAs :  DESKTOP-3LS0SMJ\User
+Nom de la configuration : 
+Ordinateur : DESKTOP-3LS0SMJ (Microsoft Windows NT 10.0.26300.0)
+Application hôte : C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+ID de processus : 22784
+PSVersion: 5.1.26100.9818
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.26100.9818
+BuildVersion: 10.0.26100.9818
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+PS D:\OdigoWavesArt> Write-Host ""
+
+PS D:\OdigoWavesArt> Write-Host "============================================" -ForegroundColor Cyan
+============================================
+PS D:\OdigoWavesArt> Write-Host "       ODIGO WAVES ART - GLOBAL AUDIT       " -ForegroundColor Cyan
+       ODIGO WAVES ART - GLOBAL AUDIT
+PS D:\OdigoWavesArt> Write-Host "============================================" -ForegroundColor Cyan
+============================================
+PS D:\OdigoWavesArt> Write-Host "Rapport : $ReportDir" -ForegroundColor Green
+Rapport : D:\OdigoWavesArt\ODIGO_GLOBAL_AUDIT_20261212_211517
+PS D:\OdigoWavesArt> $Results = @()
+PS D:\OdigoWavesArt> function Add-Result {
+    param(
+        [string]$Phase,
+        [string]$Test,
+        [string]$Status,
+        [string]$Details
+    )
+
+    $script:Results += [PSCustomObject]@{
+        Date    = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+        Phase   = $Phase
+        Test    = $Test
+        Status  = $Status
+        Details = $Details
+    }
+
+    Write-Host "[$Status] $Test : $Details"
+}
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 1 - CONFIGURATION AUDIO
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 1] CONFIGURATION AUDIO" -ForegroundColor Cyan
+
+[PHASE 1] CONFIGURATION AUDIO
+PS D:\OdigoWavesArt> $SoundDevices = Get-CimInstance Win32_SoundDevice
+PS D:\OdigoWavesArt> $SoundDevices |
+    Select-Object Name, Manufacturer, Status |
+    Export-Csv "$ReportDir\AUDIO_DEVICES.csv" -NoTypeInformation -Encoding UTF8
+PS D:\OdigoWavesArt> $SoundDevices | Format-Table Name, Manufacturer, Status -AutoSize
+
+Name                     Manufacturer         Status
+----                     ------------         ------
+Son Intel(R) pour écrans Intel(R) Corporation OK
+Realtek Audio            Realtek              OK
+
+
+PS D:\OdigoWavesArt> # Recherche des pilotes ASIO dans le registre
+PS D:\OdigoWavesArt> $AsioPaths = @(
+    "HKLM:\SOFTWARE\ASIO",
+    "HKLM:\SOFTWARE\WOW6432Node\ASIO",
+    "HKCU:\SOFTWARE\ASIO"
+)
+PS D:\OdigoWavesArt> foreach ($Path in $AsioPaths) {
+    if (Test-Path $Path) {
+        Get-ChildItem $Path |
+            ForEach-Object {
+                Get-ItemProperty $_.PSPath |
+                    Select-Object PSPath, *
+            } |
+            Export-Csv "$ReportDir\ASIO_REGISTRY.csv" -NoTypeInformation -Encoding UTF8 -Append
+
+        Write-Host "ASIO détecté dans : $Path" -ForegroundColor Green
+    }
+}
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{CLSID={A8B09B....Core\Registry}:PSObject) [Select-Object], 
+PSArgumentException
+    + FullyQualifiedErrorId : 
+AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectCommand
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{CLSID={A8B09B....Core\Registry}:PSObject) [Select-Object], PSArgum
+   entException
+    + FullyQualifiedErrorId : AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectC
+   ommand
+
+ASIO détecté dans : HKLM:\SOFTWARE\ASIO
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{CLSID={A80362....Core\Registry}:PSObject) [Select-Object], 
+PSArgumentException
+    + FullyQualifiedErrorId : 
+AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectCommand
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{CLSID={A80362....Core\Registry}:PSObject) [Select-Object], PSArgum
+   entException
+    + FullyQualifiedErrorId : AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectC
+   ommand
+
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{Description=Z....Core\Registry}:PSObject) [Select-Object], 
+PSArgumentException
+    + FullyQualifiedErrorId : 
+AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectCommand
+Select-Object : La propriété ne peut pas être traitée, car la propriété « PSPath » existe déjà.
+Au caractère Ligne:6 : 21
++                     Select-Object PSPath, *
++                     ~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : InvalidOperation : (@{Description=Z....Core\Registry}:PSObject) [Select-Object], PSArgum
+   entException
+    + FullyQualifiedErrorId : AlreadyExistingUserSpecifiedPropertyNoExpand,Microsoft.PowerShell.Commands.SelectObjectC
+   ommand
+
+ASIO détecté dans : HKLM:\SOFTWARE\WOW6432Node\ASIO
+PS D:\OdigoWavesArt> # Périphériques Plug and Play audio
+PS D:\OdigoWavesArt> try {
+    Get-PnpDevice -Class AudioEndpoint, Media |
+        Select-Object Class, FriendlyName, Status, InstanceId |
+        Export-Csv "$ReportDir\PNP_AUDIO.csv" -NoTypeInformation -Encoding UTF8
+}
+catch {
+    Write-Host "Inventaire PnP non disponible."
+}
+PS D:\OdigoWavesArt> Add-Result "1 - Audio" "Périphériques audio" "INVENTORIE" "$($SoundDevices.Count) périphériques détectés"
+[INVENTORIE] Périphériques audio : 2 périphériques détectés
+PS D:\OdigoWavesArt> Write-Host ""
+
+PS D:\OdigoWavesArt> Write-Host "Dans Odigo, relève les paramètres affichés :" -ForegroundColor Yellow
+Dans Odigo, relève les paramètres affichés :
+PS D:\OdigoWavesArt> $AudioType = Read-Host "Audio device type (ASIO / WASAPI / DirectSound / autre)"
+PS D:\OdigoWavesArt> $AudioDevice = Read-Host "Audio device"
+PS D:\OdigoWavesArt> $SampleRate = Read-Host "Sample rate (44100 / 48000 / 96000)"
+PS D:\OdigoWavesArt> $Buffer = Read-Host "Buffer size (128 / 256 / 512 / 1024)"
+PS D:\OdigoWavesArt> [PSCustomObject]@{
+    AudioDeviceType = $AudioType
+    AudioDevice     = $AudioDevice
+    SampleRate      = $SampleRate
+    BufferSize      = $Buffer
+} | Export-Csv "$ReportDir\AUDIO_SETTINGS.csv" -NoTypeInformation -Encoding UTF8
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 2 - LECTURE MULTIPISTE
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 2] LECTURE MULTIPISTE" -ForegroundColor Cyan
+
+[PHASE 2] LECTURE MULTIPISTE
+PS D:\OdigoWavesArt> $PlaybackResult = Read-Host "Lecture 4/8/16 pistes testée sans coupure ? (O/N)"
+PS D:\OdigoWavesArt> $SyncResult = Read-Host "Synchronisation et curseur corrects ? (O/N)"
+PS D:\OdigoWavesArt> $PlaybackCrackles = Read-Host "Craquements ou interruptions constatés ? (O/N)"
+PS D:\OdigoWavesArt> Add-Result "2 - Lecture" "Lecture multipiste" `
+    $(if ($PlaybackResult -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+    "Réponse : $PlaybackResult"
+[A VERIFIER] Lecture multipiste : Réponse :
+PS D:\OdigoWavesArt> Add-Result "2 - Lecture" "Synchronisation" `
+    $(if ($SyncResult -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+    "Réponse : $SyncResult"
+[REUSSI] Synchronisation : Réponse : o
+PS D:\OdigoWavesArt> Add-Result "2 - Lecture" "Absence de craquements" `
+    $(if ($PlaybackCrackles -eq "N") {"REUSSI"} else {"ECHEC"}) `
+    "Craquements : $PlaybackCrackles"
+[ECHEC] Absence de craquements : Craquements : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 3 - ENREGISTREMENT
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 3] ENREGISTREMENT AUDIO" -ForegroundColor Cyan
+
+[PHASE 3] ENREGISTREMENT AUDIO
+PS D:\OdigoWavesArt> $RecordingResult = Read-Host "Enregistrement voix/instrument effectué et relu ? (O/N)"
+PS D:\OdigoWavesArt> $MonitoringResult = Read-Host "Monitoring audio fonctionnel ? (O/N)"
+PS D:\OdigoWavesArt> $RecordingFile = Read-Host "Chemin du fichier audio enregistré (laisser vide si aucun)"
+PS D:\OdigoWavesArt> if ($RecordingFile -and (Test-Path $RecordingFile -PathType Leaf)) {
+    $RecordingInfo = Get-Item $RecordingFile
+
+    Add-Result "3 - Enregistrement" "Fichier enregistré" "TROUVE" `
+        "$($RecordingInfo.FullName) - $($RecordingInfo.Length) octets"
+}
+PS D:\OdigoWavesArt> elseif ($RecordingFile) {
+    Add-Result "3 - Enregistrement" "Fichier enregistré" "INTROUVABLE" $RecordingFile
+}
+elseif : Le terme «elseif» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme 
+exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct 
+et réessayez.
+Au caractère Ligne:1 : 1
++ elseif ($RecordingFile) {
++ ~~~~~~
+    + CategoryInfo          : ObjectNotFound: (elseif:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+elseif : Le terme « elseif » n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.
+Au caractère Ligne:1 : 1
++ elseif ($RecordingFile) {
++ ~~~~~~
+    + CategoryInfo          : ObjectNotFound: (elseif:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS D:\OdigoWavesArt> else {
+    Add-Result "3 - Enregistrement" "Fichier enregistré" "NON TESTE" "Aucun chemin fourni"
+}
+else : Le terme «else» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme 
+exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct 
+et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+else : Le terme « else » n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS D:\OdigoWavesArt> Add-Result "3 - Enregistrement" "Enregistrement et lecture" `
+    $(if ($RecordingResult -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+    "Réponse : $RecordingResult"
+[A VERIFIER] Enregistrement et lecture : Réponse :
+PS D:\OdigoWavesArt> Add-Result "3 - Enregistrement" "Monitoring" `
+    $(if ($MonitoringResult -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+    "Réponse : $MonitoringResult"
+[REUSSI] Monitoring : Réponse : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 4 - EFFETS ET PLUGINS VST
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 4] EFFETS ET VST" -ForegroundColor Cyan
+
+[PHASE 4] EFFETS ET VST
+PS D:\OdigoWavesArt> $VstPaths = @(
+    "C:\Program Files\Common Files\VST3",
+    "C:\Program Files\VSTPlugins",
+    "C:\Program Files\Steinberg\VSTPlugins",
+    "C:\Program Files (x86)\VSTPlugins",
+    "$env:ProgramFiles\Common Files\VST2"
+)
+PS D:\OdigoWavesArt> $VstFiles = @()
+PS D:\OdigoWavesArt> foreach ($Path in $VstPaths) {
+    if (Test-Path $Path) {
+        $VstFiles += Get-ChildItem $Path -Recurse -File -ErrorAction SilentlyContinue |
+            Where-Object { $_.Extension -in ".dll", ".vst3" }
+    }
+}
+PS D:\OdigoWavesArt> $VstFiles |
+    Select-Object FullName, Length, LastWriteTime |
+    Export-Csv "$ReportDir\VST_PLUGINS.csv" -NoTypeInformation -Encoding UTF8
+PS D:\OdigoWavesArt> Write-Host "Plugins VST trouvés : $($VstFiles.Count)" -ForegroundColor Green
+Plugins VST trouvés : 76
+PS D:\OdigoWavesArt> $VstTest = Read-Host "EQ, compresseur, reverb, delay et VST testés dans Odigo ? (O/N)"
+PS D:\OdigoWavesArt> Add-Result "4 - VST" "Inventaire plugins" "INVENTORIE" "$($VstFiles.Count) fichiers VST trouvés"
+[INVENTORIE] Inventaire plugins : 76 fichiers VST trouvés
+PS D:\OdigoWavesArt> Add-Result "4 - VST" "Traitement des effets" `
+    $(if ($VstTest -eq "O") {"A CONFIRMER"} else {"NON TESTE"}) `
+    "Validation manuelle : $VstTest"
+[A CONFIRMER] Traitement des effets : Validation manuelle : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 5 - STABILITE ET PERFORMANCES
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 5] STABILITE ET PERFORMANCES" -ForegroundColor Cyan
+
+[PHASE 5] STABILITE ET PERFORMANCES
+PS D:\OdigoWavesArt> $Cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+PS D:\OdigoWavesArt> $LogicalCPU = [Environment]::ProcessorCount
+PS D:\OdigoWavesArt> $RamGB = [math]::Round(
+    ((Get-CimInstance Win32_PhysicalMemory |
+        Measure-Object Capacity -Sum).Sum / 1GB), 2
+)
+PS D:\OdigoWavesArt> Write-Host "CPU : $($Cpu.Name)"
+CPU : Intel(R) Core(TM) i7-8665U CPU @ 1.90GHz
+PS D:\OdigoWavesArt> Write-Host "Cœurs : $($Cpu.NumberOfCores)"
+Cœurs : 4
+PS D:\OdigoWavesArt> Write-Host "Threads logiques : $LogicalCPU"
+Threads logiques : 8
+PS D:\OdigoWavesArt> Write-Host "RAM physique : $RamGB GB"
+RAM physique : 32 GB
+PS D:\OdigoWavesArt> $Duration = Read-Host "Durée du test en minutes (30 ou 60)"
+PS D:\OdigoWavesArt> if ($Duration -notin @("30", "60")) {
+    $Duration = 30
+}
+PS D:\OdigoWavesArt> $Process = Get-Process -ErrorAction SilentlyContinue |
+    Where-Object { $_.ProcessName -like "*Odigo Waves Art*" } |
+    Select-Object -First 1
+PS D:\OdigoWavesArt> $PerfData = @()
+PS D:\OdigoWavesArt> if ($Process) {
+    Write-Host "Processus détecté : $($Process.ProcessName)" -ForegroundColor Green
+    Write-Host "Surveillance pendant $Duration minutes..." -ForegroundColor Yellow
+
+    $StartTime = Get-Date
+    $PreviousCPU = $Process.TotalProcessorTime.TotalSeconds
+    $PreviousTime = Get-Date
+
+    while (((Get-Date) - $StartTime).TotalMinutes -lt [double]$Duration) {
+
+        Start-Sleep -Seconds 1
+
+        $Process = Get-Process -Id $Process.Id -ErrorAction SilentlyContinue
+
+        if (-not $Process) {
+            Write-Host "Odigo s'est arrêté pendant le test !" -ForegroundColor Red
+            break
+        }
+
+        $Now = Get-Date
+        $CurrentCPU = $Process.TotalProcessorTime.TotalSeconds
+        $Elapsed = ($Now - $PreviousTime).TotalSeconds
+
+        $CPUPercent = 0
+
+        if ($Elapsed -gt 0) {
+            $CPUPercent = (($CurrentCPU - $PreviousCPU) / $Elapsed) * 100 / $LogicalCPU
+        }
+
+        $RAMMB = [math]::Round($Process.WorkingSet64 / 1MB, 2)
+
+        $PerfData += [PSCustomObject]@{
+            Time = $Now.ToString("HH:mm:ss")
+            CPU_Percent = [math]::Round($CPUPercent, 2)
+            RAM_MB = $RAMMB
+            Threads = $Process.Threads.Count
+            Handles = $Process.HandleCount
+        }
+
+        $PreviousCPU = $CurrentCPU
+        $PreviousTime = $Now
+
+        if ($PerfData.Count % 30 -eq 0) {
+            Write-Host "Mesures : $($PerfData.Count) | CPU : $([math]::Round($CPUPercent,2))% | RAM : $RAMMB MB"
+        }
+    }
+
+    $PerfData |
+        Export-Csv "$ReportDir\PERFORMANCE.csv" -NoTypeInformation -Encoding UTF8
+
+    if ($PerfData.Count -gt 0) {
+        $PerfData | Measure-Object CPU_Percent -Average -Maximum |
+            Format-List | Out-File "$ReportDir\PERFORMANCE_SUMMARY.txt"
+
+        $PerfData | Measure-Object RAM_MB -Average -Maximum |
+            Format-List | Out-File "$ReportDir\PERFORMANCE_SUMMARY.txt" -Append
+
+        Add-Result "5 - Performance" "Surveillance processus" "TERMINE" `
+            "$($PerfData.Count) mesures enregistrées"
+    }
+}
+PS D:\OdigoWavesArt> else {
+    Add-Result "5 - Performance" "Processus Odigo" "NON DETECTE" `
+        "Lance Odigo avant de démarrer le test"
+}
+else : Le terme «else» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme 
+exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct 
+et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+else : Le terme « else » n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 6 - TIMELINE ET EDITION
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 6] TIMELINE ET EDITION" -ForegroundColor Cyan
+
+[PHASE 6] TIMELINE ET EDITION
+PS D:\OdigoWavesArt> $TimelineTests = @(
+    "Alignement clips et règle",
+    "Position curseur rouge",
+    "Déplacement des clips",
+    "Découpage et suppression",
+    "Zoom horizontal",
+    "Défilement timeline",
+    "Synchronisation règle et clips"
+)
+PS D:\OdigoWavesArt> foreach ($Test in $TimelineTests) {
+    $Answer = Read-Host "$Test : réussi ? (O/N)"
+    Add-Result "6 - Timeline" $Test `
+        $(if ($Answer -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+        "Réponse : $Answer"
+}
+[REUSSI] Alignement clips et règle : Réponse : o
+[REUSSI] Position curseur rouge : Réponse : o
+[REUSSI] Déplacement des clips : Réponse : o
+[REUSSI] Découpage et suppression : Réponse : o
+[REUSSI] Zoom horizontal : Réponse : o
+[REUSSI] Défilement timeline : Réponse : o
+[REUSSI] Synchronisation règle et clips : Réponse : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 7 - SAUVEGARDE ET RESTAURATION
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 7] SAUVEGARDE ET RESTAURATION" -ForegroundColor Cyan
+
+[PHASE 7] SAUVEGARDE ET RESTAURATION
+PS D:\OdigoWavesArt> $ProjectFolder = Read-Host "Chemin du dossier de projet à contrôler"
+PS D:\OdigoWavesArt> if ($ProjectFolder -and (Test-Path $ProjectFolder -PathType Container)) {
+    $ProjectFiles = Get-ChildItem $ProjectFolder -Recurse -File -ErrorAction SilentlyContinue
+
+    $ProjectFiles |
+        Select-Object FullName, Length, LastWriteTime |
+        Export-Csv "$ReportDir\PROJECT_FILES.csv" -NoTypeInformation -Encoding UTF8
+
+    Add-Result "7 - Projet" "Inventaire des fichiers" "TERMINE" `
+        "$($ProjectFiles.Count) fichiers inventoriés"
+}
+PS D:\OdigoWavesArt> else {
+    Add-Result "7 - Projet" "Inventaire des fichiers" "NON TESTE" "Dossier non fourni ou inexistant"
+}
+else : Le terme «else» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme 
+exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct 
+et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+else : Le terme « else » n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS D:\OdigoWavesArt> $SaveResult = Read-Host "Projet sauvegardé puis fermé et rouvert correctement ? (O/N)"
+PS D:\OdigoWavesArt> Add-Result "7 - Projet" "Sauvegarde et restauration" `
+    $(if ($SaveResult -eq "O") {"REUSSI"} else {"A VERIFIER"}) `
+    "Réponse : $SaveResult"
+[REUSSI] Sauvegarde et restauration : Réponse : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # PHASE 8 - EXPORT AUDIO
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n[PHASE 8] EXPORT AUDIO" -ForegroundColor Cyan
+
+[PHASE 8] EXPORT AUDIO
+PS D:\OdigoWavesArt> $ExportFolder = Read-Host "Dossier contenant les exports audio"
+PS D:\OdigoWavesArt> if ($ExportFolder -and (Test-Path $ExportFolder -PathType Container)) {
+
+    $AudioFiles = Get-ChildItem $ExportFolder -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.Extension -in ".wav", ".mp3" }
+
+    $AudioReport = foreach ($File in $AudioFiles) {
+        $FormatCheck = "A CONTROLER"
+        $Header = ""
+
+        if ($File.Extension -eq ".wav") {
+            try {
+                $Stream = [System.IO.File]::Open(
+                    $File.FullName,
+                    [System.IO.FileMode]::Open,
+                    [System.IO.FileAccess]::Read,
+                    [System.IO.FileShare]::ReadWrite
+                )
+
+                $Reader = New-Object System.IO.BinaryReader($Stream)
+                $Riff = [Text.Encoding]::ASCII.GetString($Reader.ReadBytes(4))
+                $Reader.ReadInt32() | Out-Null
+                $Wave = [Text.Encoding]::ASCII.GetString($Reader.ReadBytes(4))
+
+                $FormatCheck = if ($Riff -eq "RIFF" -and $Wave -eq "WAVE") {
+                    "SIGNATURE WAV OK"
+                } else {
+                    "SIGNATURE WAV INVALIDE"
+                }
+
+                $Reader.Close()
+                $Stream.Close()
+            }
+            catch {
+                $FormatCheck = "ERREUR LECTURE"
+            }
+        }
+        elseif ($File.Extension -eq ".mp3") {
+            $FormatCheck = if ($File.Length -gt 128) {
+                "FICHIER MP3 A CONTROLER"
+            } else {
+                "FICHIER TROP PETIT"
+            }
+        }
+
+        [PSCustomObject]@{
+            File = $File.FullName
+            Extension = $File.Extension
+            Size_MB = [math]::Round($File.Length / 1MB, 2)
+            FormatCheck = $FormatCheck
+            LastWriteTime = $File.LastWriteTime
+        }
+    }
+
+    $AudioReport |
+        Export-Csv "$ReportDir\EXPORT_AUDIO.csv" -NoTypeInformation -Encoding UTF8
+
+    Write-Host "Fichiers audio trouvés : $($AudioFiles.Count)" -ForegroundColor Green
+
+    Add-Result "8 - Export" "Inventaire des exports" "TERMINE" `
+        "$($AudioFiles.Count) fichiers audio trouvés"
+}
+PS D:\OdigoWavesArt> else {
+    Add-Result "8 - Export" "Inventaire des exports" "NON TESTE" `
+        "Dossier non fourni ou inexistant"
+}
+else : Le terme «else» n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme 
+exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct 
+et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+else : Le terme « else » n'est pas reconnu comme nom d'applet de commande, fonction, fichier de script ou programme exécutable. Vérifiez l'orthographe du nom, ou si un chemin d'accès existe, vérifiez que le chemin d'accès est correct et réessayez.
+Au caractère Ligne:1 : 1
++ else {
++ ~~~~
+    + CategoryInfo          : ObjectNotFound: (else:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException
+
+PS D:\OdigoWavesArt> $ExportTest = Read-Host "Exports WAV/MP3 écoutés et vérifiés ? (O/N)"
+PS D:\OdigoWavesArt> Add-Result "8 - Export" "Écoute et validation des exports" `
+    $(if ($ExportTest -eq "O") {"A CONFIRMER"} else {"NON TESTE"}) `
+    "Réponse : $ExportTest"
+[A CONFIRMER] Écoute et validation des exports : Réponse : o
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> # RAPPORT FINAL
+PS D:\OdigoWavesArt> # ------------------------------------------------------------
+PS D:\OdigoWavesArt> Write-Host "`n============================================" -ForegroundColor Cyan
+
+============================================
+PS D:\OdigoWavesArt> Write-Host "             RAPPORT FINAL                  " -ForegroundColor Cyan
+             RAPPORT FINAL
+PS D:\OdigoWavesArt> Write-Host "============================================" -ForegroundColor Cyan
+============================================
+PS D:\OdigoWavesArt> $Results |
+    Export-Csv "$ReportDir\RESULTATS_GLOBAUX.csv" -NoTypeInformation -Encoding UTF8
+PS D:\OdigoWavesArt> $Results | Format-Table Phase, Test, Status -AutoSize
+
+Phase              Test                             Status
+-----              ----                             ------
+1 - Audio          Périphériques audio              INVENTORIE
+2 - Lecture        Lecture multipiste               A VERIFIER
+2 - Lecture        Synchronisation                  REUSSI
+2 - Lecture        Absence de craquements           ECHEC
+3 - Enregistrement Enregistrement et lecture        A VERIFIER
+3 - Enregistrement Monitoring                       REUSSI
+4 - VST            Inventaire plugins               INVENTORIE
+4 - VST            Traitement des effets            A CONFIRMER
+6 - Timeline       Alignement clips et règle        REUSSI
+6 - Timeline       Position curseur rouge           REUSSI
+6 - Timeline       Déplacement des clips            REUSSI
+6 - Timeline       Découpage et suppression         REUSSI
+6 - Timeline       Zoom horizontal                  REUSSI
+6 - Timeline       Défilement timeline              REUSSI
+6 - Timeline       Synchronisation règle et clips   REUSSI
+7 - Projet         Sauvegarde et restauration       REUSSI
+8 - Export         Écoute et validation des exports A CONFIRMER
+
+
+PS D:\OdigoWavesArt> $Results |
+    Format-Table -AutoSize |
+    Out-File "$ReportDir\RAPPORT_SYNTHESE.txt" -Width 200
+PS D:\OdigoWavesArt> Write-Host ""
+
+PS D:\OdigoWavesArt> Write-Host "AUDIT TERMINE" -ForegroundColor Green
+AUDIT TERMINE
+PS D:\OdigoWavesArt> Write-Host "Rapport : $ReportDir" -ForegroundColor Green
+Rapport : D:\OdigoWavesArt\ODIGO_GLOBAL_AUDIT_20261212_211517
+PS D:\OdigoWavesArt> Write-Host "Résultats : RESULTATS_GLOBAUX.csv"
+Résultats : RESULTATS_GLOBAUX.csv
+PS D:\OdigoWavesArt> Write-Host "Performances : PERFORMANCE.csv"
+Performances : PERFORMANCE.csv
+PS D:\OdigoWavesArt> Write-Host "Audio : AUDIO_DEVICES.csv"
+Audio : AUDIO_DEVICES.csv
+PS D:\OdigoWavesArt> Write-Host "Plugins : VST_PLUGINS.csv"
+Plugins : VST_PLUGINS.csv
+PS D:\OdigoWavesArt> Write-Host "Exports : EXPORT_AUDIO.csv"
+Exports : EXPORT_AUDIO.csv
+PS D:\OdigoWavesArt> Stop-Transcript | Out-Null
+**********************
+Fin de la transcription Windows PowerShell
+Heure de fin : 20261212211638
+**********************
